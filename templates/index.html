@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diabetes Analytics | ML Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">D</div>
+        <div><strong>Diabetes</strong><span>Analytics</span></div>
+      </div>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="#overview"><span>▦</span> Overview</a>
+      <a class="nav-item" href="#prediction"><span>✚</span> Risk prediction</a>
+      <a class="nav-item" href="#comparison"><span>⌁</span> Model comparison</a>
+      <div class="sidebar-bottom">
+        <div class="status-dot"></div>
+        <div><strong>PySpark engine</strong><small id="engineStatus">Checking status…</small></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">MACHINE LEARNING WORKSPACE</p>
+          <h1>Diabetes Analytics Dashboard</h1>
+          <p class="subheading">Explore model performance and generate educational predictions.</p>
+        </div>
+        <div class="top-pill"><span class="live-dot"></span> Local dashboard</div>
+      </header>
+
+      <div id="errorBanner" class="alert" {% if not error %}hidden{% endif %}>
+        <strong>Setup required</strong>
+        <p id="errorText">{{ error or "" }}</p>
+        <small>Check the CSV filename and column names, then restart the app.</small>
+      </div>
+
+      <section id="overview" class="section">
+        <div class="section-heading">
+          <div><p class="eyebrow">OVERVIEW</p><h2>Model snapshot</h2></div>
+          <span class="muted" id="datasetCaption">Loading dataset details…</span>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-top"><span>Dataset records</span><span class="stat-icon teal">▤</span></div>
+            <strong id="datasetRows">—</strong><small>Usable rows loaded</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Logistic Regression</span><span class="stat-icon blue">↗</span></div>
+            <strong id="lrAccuracy">—</strong><small>Test accuracy</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Random Forest</span><span class="stat-icon purple">❋</span></div>
+            <strong id="rfAccuracy">—</strong><small>Test accuracy</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Test records</span><span class="stat-icon amber">◷</span></div>
+            <strong id="testRows">—</strong><small>Held-out evaluation rows</small>
+          </article>
+        </div>
+      </section>
+
+      <section id="comparison" class="section">
+        <div class="section-heading">
+          <div><p class="eyebrow">PERFORMANCE</p><h2>Compare the models</h2></div>
+          <span class="muted">Same train/test split</span>
+        </div>
+        <div class="panel chart-panel">
+          <div class="panel-title"><div><h3>Evaluation metrics</h3><p>Accuracy, F1, weighted precision and weighted recall</p></div></div>
+          <div class="chart-wrap"><canvas id="metricsChart" aria-label="Model metric comparison chart"></canvas></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Model</th><th>Accuracy</th><th>F1 score</th><th>Weighted precision</th><th>Weighted recall</th></tr></thead>
+              <tbody>
+                <tr><td><span class="model-dot blue-dot"></span>Logistic Regression</td><td id="lrAccCell">—</td><td id="lrF1Cell">—</td><td id="lrPrecisionCell">—</td><td id="lrRecallCell">—</td></tr>
+                <tr><td><span class="model-dot purple-dot"></span>Random Forest</td><td id="rfAccCell">—</td><td id="rfF1Cell">—</td><td id="rfPrecisionCell">—</td><td id="rfRecallCell">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel importance-panel">
+          <div class="panel-title"><div><h3>Random Forest feature importance</h3><p>Relative contribution used by the fitted forest</p></div></div>
+          <div id="importanceList" class="importance-list"><p class="muted">Loading feature importance…</p></div>
+        </div>
+      </section>
+
+      <section id="prediction" class="section">
+        <div class="section-heading">
+          <div><p class="eyebrow">PREDICTION LAB</p><h2>Assess a sample profile</h2></div>
+          <span class="muted">All fields required</span>
+        </div>
+        <div class="prediction-layout">
+          <form id="predictionForm" class="panel prediction-form">
+            <div class="form-intro">
+              <div class="form-icon">✚</div>
+              <div><h3>Health profile</h3><p>Enter the values used by the dataset's features.</p></div>
+            </div>
+            <div class="form-grid">
+              <label>Age <span>years</span><input type="number" name="Age" min="1" max="120" step="1" placeholder="e.g. 45" required></label>
+              <label>BMI <span>kg/m²</span><input type="number" name="BMI" min="10" max="100" step="0.1" placeholder="e.g. 27.5" required></label>
+              <label>High blood pressure<select name="High_BP" data-category="High_BP" required><option value="">Loading options…</option></select></label>
+              <label>Physical activity<select name="Physical Activity" data-category="Physical Activity" required><option value="">Loading options…</option></select></label>
+              <label>General health<select name="General Health" data-category="General Health" required><option value="">Loading options…</option></select></label>
+              <label>Smoking history<select name="Smoked" data-category="Smoked" required><option value="">Loading options…</option></select></label>
+              <label class="full-width">Gender<select name="Gender" data-category="Gender" required><option value="">Loading options…</option></select></label>
+            </div>
+            <button id="predictButton" class="primary-button" type="submit">Generate predictions <span>→</span></button>
+            <p class="form-footnote">Predictions are generated by models trained in memory from your local CSV.</p>
+          </form>
+
+          <div class="results-column">
+            <div id="resultsPlaceholder" class="panel results-placeholder">
+              <div class="placeholder-icon">⌁</div>
+              <h3>Your results will appear here</h3>
+              <p>Complete the profile and run both models to compare their outputs.</p>
+            </div>
+            <div id="resultsPanel" class="panel results-panel" hidden>
+              <div class="panel-title"><div><p class="eyebrow">PREDICTION RESULTS</p><h3>Model outputs</h3></div><span class="result-badge">Generated</span></div>
+              <div class="result-model">
+                <div><span class="result-label">LOGISTIC REGRESSION</span><h4 id="lrPrediction">—</h4></div>
+                <div id="lrProbabilities" class="probability-list"></div>
+              </div>
+              <div class="result-model">
+                <div><span class="result-label">RANDOM FOREST</span><h4 id="rfPrediction">—</h4></div>
+                <div id="rfProbabilities" class="probability-list"></div>
+              </div>
+              <div class="notice" id="predictionNotice"></div>
+            </div>
+            <div class="panel info-panel">
+              <div class="info-symbol">i</div>
+              <div><strong>Important information</strong><p>This project is for educational use. Predictions are not a diagnosis, screening recommendation, or substitute for a healthcare professional.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <footer>Diabetes Analytics · PySpark MLlib · Flask · Models are trained in memory and are not saved.</footer>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
